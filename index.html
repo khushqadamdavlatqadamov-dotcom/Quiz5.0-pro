@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz App 5.0 PRO</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial, sans-serif;
+background:linear-gradient(135deg,#4e73df,#1cc88a);
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+color:white;
+}
+
+.container{
+background:rgba(0,0,0,0.4);
+padding:25px;
+border-radius:15px;
+width:370px;
+text-align:center;
+backdrop-filter:blur(8px);
+}
+
+input{
+width:100%;
+padding:8px;
+margin:10px 0;
+border:none;
+border-radius:6px;
+}
+
+button{
+width:100%;
+padding:10px;
+margin:6px 0;
+border:none;
+border-radius:8px;
+cursor:pointer;
+font-weight:bold;
+transition:0.3s;
+}
+
+button:hover{transform:scale(1.05);}
+
+.hidden{display:none;}
+
+.correct{background:#2ecc71 !important;}
+.wrong{background:#e74c3c !important;}
+
+#answers button{
+background:white;
+color:black;
+}
+
+.progress-bar{
+height:8px;
+background:rgba(255,255,255,0.3);
+border-radius:5px;
+margin-bottom:10px;
+overflow:hidden;
+}
+
+.progress{
+height:100%;
+background:#f6c23e;
+width:0%;
+transition:0.4s;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="startScreen">
+<h2>Quiz 5.0 PRO</h2>
+<input type="text" id="playerName" placeholder="Введите имя">
+<button onclick="startQuiz()">Начать</button>
+</div>
+
+<div id="quizScreen" class="hidden">
+<div class="progress-bar"><div class="progress" id="progress"></div></div>
+<div id="timer">Time: 15</div>
+<h3 id="question"></h3>
+<div id="answers"></div>
+<button id="nextBtn" class="hidden" onclick="nextQuestion()">Следующий</button>
+</div>
+
+<div id="resultScreen" class="hidden">
+<h2>Результат</h2>
+<p id="finalScore"></p>
+<h3>🏆 Leaderboard</h3>
+<ul id="leaderboard"></ul>
+<button onclick="restartQuiz()">Играть снова</button>
+</div>
+
+</div>
+
+<script>
+const questions=[
+{q:"Столица Италии?",a:["Рим","Париж","Берлин","Мадрид"],c:0},
+{q:"7 × 6 = ?",a:["42","36","40","48"],c:0},
+{q:"CSS отвечает за?",a:["Логику","Структуру","Дизайн","Сервер"],c:2},
+{q:"JavaScript работает в?",a:["Браузере","Холодильнике","Телевизоре","Excel"],c:0}
+];
+
+let currentQuestion=0;
+let score=0;
+let timer;
+let timeLeft=15;
+let player="";
+
+function startQuiz(){
+player=document.getElementById("playerName").value;
+if(player===""){alert("Введите имя");return;}
+document.getElementById("startScreen").classList.add("hidden");
+document.getElementById("quizScreen").classList.remove("hidden");
+loadQuestion();
+}
+
+function loadQuestion(){
+clearInterval(timer);
+timeLeft=15;
+startTimer();
+
+let q=questions[currentQuestion];
+document.getElementById("question").innerText=q.q;
+
+let answersDiv=document.getElementById("answers");
+answersDiv.innerHTML="";
+
+q.a.forEach((ans,index)=>{
+let btn=document.createElement("button");
+btn.innerText=ans;
+btn.onclick=()=>selectAnswer(btn,index);
+answersDiv.appendChild(btn);
+});
+
+document.getElementById("nextBtn").classList.add("hidden");
+updateProgress();
+}
+
+function selectAnswer(button,index){
+clearInterval(timer);
+let correctIndex=questions[currentQuestion].c;
+let buttons=document.querySelectorAll("#answers button");
+
+buttons.forEach((btn,i)=>{
+btn.disabled=true;
+if(i===correctIndex) btn.classList.add("correct");
+if(i===index && i!==correctIndex) btn.classList.add("wrong");
+});
+
+if(index===correctIndex) score++;
+
+document.getElementById("nextBtn").classList.remove("hidden");
+}
+
+function nextQuestion(){
+currentQuestion++;
+if(currentQuestion<questions.length){
+loadQuestion();
+}else{
+showResult();
+}
+}
+
+function startTimer(){
+document.getElementById("timer").innerText="Time: "+timeLeft;
+timer=setInterval(()=>{
+timeLeft--;
+document.getElementById("timer").innerText="Time: "+timeLeft;
+if(timeLeft<=0){
+clearInterval(timer);
+nextQuestion();
+}
+},1000);
+}
+
+function showResult(){
+document.getElementById("quizScreen").classList.add("hidden");
+document.getElementById("resultScreen").classList.remove("hidden");
+document.getElementById("finalScore").innerText=
+player+", ваш результат: "+score+"/"+questions.length;
+saveScore();
+loadLeaderboard();
+}
+
+function restartQuiz(){
+currentQuestion=0;
+score=0;
+document.getElementById("resultScreen").classList.add("hidden");
+document.getElementById("startScreen").classList.remove("hidden");
+}
+
+function updateProgress(){
+let percent=((currentQuestion)/questions.length)*100;
+document.getElementById("progress").style.width=percent+"%";
+}
+
+function saveScore(){
+let scores=JSON.parse(localStorage.getItem("quizProScores"))||[];
+scores.push({name:player,score:score});
+localStorage.setItem("quizProScores",JSON.stringify(scores));
+}
+
+function loadLeaderboard(){
+let scores=JSON.parse(localStorage.getItem("quizProScores"))||[];
+scores.sort((a,b)=>b.score-a.score);
+let board=document.getElementById("leaderboard");
+board.innerHTML="";
+scores.slice(0,5).forEach(s=>{
+let li=document.createElement("li");
+li.innerText=s.name+" — "+s.score;
+board.appendChild(li);
+});
+}
+</script>
+
+</body>
+</html>
